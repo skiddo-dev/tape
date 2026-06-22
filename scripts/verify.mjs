@@ -140,6 +140,87 @@ async function main() {
 		});
 		ok(quote.body?.command?.symbol === 'AAPL' && quote.body?.command?.fn === 'DES', 'ASK: "how is apple" → AAPL DES');
 		ok(/AAPL/.test(quote.body?.answer || ''), 'ASK: answer grounded with a real quote');
+
+		const cmp = await getJSON('/api/ask', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ q: 'compare nvidia and apple' })
+		});
+		ok(cmp.body?.command?.fn === 'COMP', 'ASK: "compare" → COMP panel');
+	}
+
+	// ── fundamentals (FA) ──
+	{
+		const { body } = await getJSON('/api/fundamentals?symbol=AAPL');
+		const f = body?.fundamentals;
+		ok(f && f.symbol === 'AAPL', 'fundamentals returns the security');
+		ok(f && f.marketCap > 0 && Number.isFinite(f.trailingPE), 'fundamentals: market cap + P/E');
+		ok(f && typeof f.recommendation === 'string' && f.targetMean > 0, 'fundamentals: analyst target + rec');
+		ok(f && Number.isFinite(f.profitMargin), 'fundamentals: margins present');
+	}
+
+	// ── options (OMON) ──
+	{
+		const { body } = await getJSON('/api/options?symbol=AAPL');
+		const c = body?.chain;
+		ok(c && c.underlyingPrice > 0, 'options: underlying price');
+		ok(c && c.expirations.length > 0, `options: ${c?.expirations?.length} expirations`);
+		ok(c && c.calls.length > 0 && c.puts.length > 0, 'options: calls & puts populated');
+		ok(c && c.calls.every((o) => o.strike > 0 && Number.isFinite(o.impliedVolatility)), 'options: strikes + IV');
+	}
+
+	// ── market monitor (MOV) ──
+	{
+		const { body } = await getJSON('/api/movers');
+		const m = body?.monitor;
+		ok(m && Array.isArray(m.gainers) && m.gainers.length > 0, 'movers: gainers');
+		ok(m && Array.isArray(m.losers) && m.losers.length > 0, 'movers: losers');
+		ok(m && Array.isArray(m.actives) && m.actives.length > 0, 'movers: most-actives');
+		ok(m && m.indices.length > 0 && m.indices.every((i) => i.price > 0), 'movers: indices priced');
+	}
+
+	// ── portfolio (PORT) ──
+	{
+		const add = await getJSON('/api/portfolio', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ symbol: 'AAPL', qty: 10, cost: 100 })
+		});
+		const pos = add.body?.positions?.find((p) => p.symbol === 'AAPL');
+		ok(pos && pos.qty === 10, 'portfolio: position added');
+		ok(pos && Math.abs(pos.value - pos.price * 10) < 1e-3, 'portfolio: value = price × qty');
+		ok(pos && Math.abs(pos.totalPL - (pos.price - 100) * 10) < 1e-3, 'portfolio: total P&L vs cost basis');
+		ok(add.body?.value > 0 && Number.isFinite(add.body?.dayPL), 'portfolio: summary value + day P&L');
+
+		// blended cost basis on a second buy
+		const add2 = await getJSON('/api/portfolio', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ symbol: 'AAPL', qty: 10, cost: 200 })
+		});
+		const blended = add2.body?.positions?.find((p) => p.symbol === 'AAPL');
+		ok(blended && blended.qty === 20 && Math.abs(blended.cost - 150) < 1e-3, 'portfolio: blended cost basis (150)');
+
+		const del = await getJSON('/api/portfolio?symbol=AAPL', { method: 'DELETE' });
+		ok(!del.body?.positions?.some((p) => p.symbol === 'AAPL'), 'portfolio: position removed');
+	}
+
+	// ── alerts (ALRT) ──
+	{
+		const add = await getJSON('/api/alerts', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ symbol: 'AAPL', op: 'above', price: 1 })
+		});
+		ok(add.body?.alerts?.some((a) => a.symbol === 'AAPL'), 'alerts: alert created');
+
+		// AAPL is far above $1, so the "above 1" alert must fire on evaluation
+		const check = await getJSON('/api/alerts');
+		ok(check.body?.fired?.some((a) => a.symbol === 'AAPL'), 'alerts: threshold crossing fires');
+
+		const id = check.body?.alerts?.find((a) => a.symbol === 'AAPL')?.id;
+		const del = await getJSON(`/api/alerts?id=${id}`, { method: 'DELETE' });
+		ok(!del.body?.alerts?.some((a) => a.id === id), 'alerts: alert removed');
 	}
 
 	console.log(failures === 0 ? `\n✓ all checks passed` : `\n✗ ${failures} check(s) failed`);

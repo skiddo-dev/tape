@@ -9,10 +9,17 @@
 	import CommandBar from '$lib/components/CommandBar.svelte';
 	import Des from '$lib/components/panels/Des.svelte';
 	import Graph from '$lib/components/panels/Graph.svelte';
+	import Fa from '$lib/components/panels/Fa.svelte';
+	import Comp from '$lib/components/panels/Comp.svelte';
+	import Mov from '$lib/components/panels/Mov.svelte';
+	import Omon from '$lib/components/panels/Omon.svelte';
+	import Port from '$lib/components/panels/Port.svelte';
+	import Alrt from '$lib/components/panels/Alrt.svelte';
 	import Watch from '$lib/components/panels/Watch.svelte';
 	import News from '$lib/components/panels/News.svelte';
 	import Ask from '$lib/components/panels/Ask.svelte';
 	import Help from '$lib/components/panels/Help.svelte';
+	import type { Alert } from '$lib/types';
 
 	let symbol = $state<string>('AAPL');
 	let fnId = $state<PanelId>('DES');
@@ -21,6 +28,7 @@
 	let tapeQuotes = $state<Quote[]>([]);
 	let now = $state<number>(Date.now());
 	let bar = $state<CommandBar>();
+	let firedAlerts = $state<Alert[]>([]);
 
 	// ── URL sync (native history — no SvelteKit router calls) ──────────────────
 	function syncUrl() {
@@ -59,6 +67,15 @@
 		}
 	}
 
+	async function checkAlerts() {
+		try {
+			const r = await fetch('/api/alerts').then((x) => x.json());
+			if (r.fired?.length) firedAlerts = [...r.fired, ...firedAlerts].slice(0, 8);
+		} catch {
+			/* ignore */
+		}
+	}
+
 	onMount(() => {
 		const q = new URLSearchParams(window.location.search);
 		if (q.get('s')) symbol = q.get('s')!.toUpperCase();
@@ -68,7 +85,9 @@
 		syncUrl();
 
 		loadTape();
+		checkAlerts();
 		const poll = setInterval(loadTape, 20000);
+		const alertPoll = setInterval(checkAlerts, 30000);
 		const tick = setInterval(() => (now = Date.now()), 1000);
 
 		const onKey = (e: KeyboardEvent) => {
@@ -82,6 +101,7 @@
 		window.addEventListener('keydown', onKey);
 		return () => {
 			clearInterval(poll);
+			clearInterval(alertPoll);
 			clearInterval(tick);
 			window.removeEventListener('keydown', onKey);
 		};
@@ -100,6 +120,19 @@
 
 	<CommandBar bind:this={bar} {symbol} onrun={run} />
 
+	{#if firedAlerts.length}
+		<div class="alertbanner">
+			<span class="bell">🔔</span>
+			{#each firedAlerts.slice(0, 3) as a (a.id)}
+				<button class="ahit" onclick={() => navigate(a.symbol, 'DES')}>
+					<b>{a.symbol}</b> {a.op === 'above' ? 'crossed above' : 'crossed below'} {a.price}
+				</button>
+			{/each}
+			{#if firedAlerts.length > 3}<span class="more">+{firedAlerts.length - 3}</span>{/if}
+			<button class="dismiss" onclick={() => (firedAlerts = [])}>dismiss</button>
+		</div>
+	{/if}
+
 	<main class="panel">
 		{#if fnId === 'DES'}
 			<Des
@@ -116,6 +149,18 @@
 			/>
 		{:else if fnId === 'GP'}
 			<Graph {symbol} {range} onrange={setRange} />
+		{:else if fnId === 'FA'}
+			<Fa {symbol} ongraph={(s) => navigate(s, 'GP')} />
+		{:else if fnId === 'COMP'}
+			<Comp {symbol} {range} onrange={setRange} onpick={(s) => navigate(s, 'DES')} />
+		{:else if fnId === 'MOV'}
+			<Mov onpick={(s) => navigate(s, 'DES')} />
+		{:else if fnId === 'OMON'}
+			<Omon {symbol} />
+		{:else if fnId === 'PORT'}
+			<Port onpick={(s) => navigate(s, 'DES')} />
+		{:else if fnId === 'ALRT'}
+			<Alrt {symbol} onpick={(s) => navigate(s, 'DES')} />
 		{:else if fnId === 'W'}
 			<Watch
 				onpick={(s) => navigate(s, 'DES')}
@@ -178,6 +223,32 @@
 		min-height: 0;
 		background: var(--bg-panel);
 		overflow: hidden;
+	}
+	.alertbanner {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 4px 12px;
+		background: rgba(255, 174, 0, 0.12);
+		border-bottom: 1px solid var(--amber-dim);
+		font-size: 12px;
+		flex-wrap: wrap;
+	}
+	.alertbanner .ahit {
+		background: none;
+		border: none;
+		color: var(--text);
+		padding: 0;
+	}
+	.alertbanner .ahit b {
+		color: var(--amber);
+	}
+	.alertbanner .more {
+		color: var(--text-dim);
+	}
+	.alertbanner .dismiss {
+		margin-left: auto;
+		font-size: 11px;
 	}
 	.fkeys {
 		display: flex;

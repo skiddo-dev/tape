@@ -2,6 +2,7 @@
 	import type { Analytics, History } from '$lib/types';
 	import { price, pct, dirClass } from '$lib/client/format';
 	import Chart from '../Chart.svelte';
+	import CandleChart from '../CandleChart.svelte';
 	import type { ChartDataset } from 'chart.js';
 
 	interface Props {
@@ -18,9 +19,11 @@
 	let loading = $state(true);
 	let err = $state('');
 
+	let mode = $state<'candle' | 'line'>('candle');
 	let showSMA = $state(true);
 	let showBB = $state(false);
 	let showRSI = $state(true);
+	let showVol = $state(true);
 
 	$effect(() => {
 		const sym = symbol;
@@ -51,63 +54,38 @@
 		};
 	});
 
+	const intraday = $derived(range === '1d' || range === '5d');
+	const up = $derived((analytics?.changePct ?? 0) >= 0);
+	const labels = $derived(history?.bars.map((b) => fmtLabel(b.t)) ?? []);
+
 	function fmtLabel(t: number): string {
 		const d = new Date(t * 1000);
-		if (range === '1d' || range === '5d')
+		if (intraday)
 			return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
 		return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' });
 	}
 
-	const labels = $derived(history?.bars.map((b) => fmtLabel(b.t)) ?? []);
-	const up = $derived((analytics?.changePct ?? 0) >= 0);
-
-	const priceDatasets = $derived.by((): ChartDataset<'line'>[] => {
-		if (!history) return [];
-		const ds: ChartDataset<'line'>[] = [
-			{
-				label: symbol,
-				data: history.bars.map((b) => b.c),
-				borderColor: up ? '#2bd96b' : '#ff4d4d',
-				backgroundColor: up ? 'rgba(43,217,107,0.08)' : 'rgba(255,77,77,0.08)',
-				borderWidth: 1.6,
-				pointRadius: 0,
-				fill: true,
-				tension: 0
-			}
-		];
-		if (showSMA && analytics?.series?.sma20) {
-			ds.push(line('SMA 20', analytics.series.sma20, '#ffae00'));
-			if (analytics.series.sma50) ds.push(line('SMA 50', analytics.series.sma50, '#4ea6ff'));
-		}
-		if (showBB && analytics?.series?.bbUpper) {
-			ds.push(line('BB Upper', analytics.series.bbUpper, '#b48cff', [4, 3]));
-			ds.push(line('BB Lower', analytics.series.bbLower ?? [], '#b48cff', [4, 3]));
-		}
-		return ds;
+	const overlays = $derived({
+		sma20: analytics?.series?.sma20,
+		sma50: analytics?.series?.sma50,
+		bbUpper: analytics?.series?.bbUpper,
+		bbLower: analytics?.series?.bbLower
 	});
 
 	const rsiDatasets = $derived.by((): ChartDataset<'line'>[] => {
 		if (!showRSI || !analytics?.series?.rsi14) return [];
-		return [line('RSI 14', analytics.series.rsi14, '#38d6d0')];
+		return [
+			{
+				label: 'RSI 14',
+				data: analytics.series.rsi14,
+				borderColor: '#38d6d0',
+				borderWidth: 1.2,
+				pointRadius: 0,
+				fill: false,
+				tension: 0
+			}
+		];
 	});
-
-	function line(
-		label: string,
-		data: (number | null)[],
-		color: string,
-		dash: number[] | undefined = undefined
-	): ChartDataset<'line'> {
-		return {
-			label,
-			data,
-			borderColor: color,
-			borderWidth: 1.2,
-			pointRadius: 0,
-			fill: false,
-			tension: 0,
-			borderDash: dash ?? []
-		};
-	}
 </script>
 
 <div class="gp">
@@ -118,8 +96,13 @@
 			{/each}
 		</div>
 		<div class="overlays">
+			<div class="modetoggle">
+				<button class:active={mode === 'candle'} onclick={() => (mode = 'candle')}>Candle</button>
+				<button class:active={mode === 'line'} onclick={() => (mode = 'line')}>Line</button>
+			</div>
 			<label><input type="checkbox" bind:checked={showSMA} /> SMA</label>
 			<label><input type="checkbox" bind:checked={showBB} /> Bollinger</label>
+			<label><input type="checkbox" bind:checked={showVol} /> Vol</label>
 			<label><input type="checkbox" bind:checked={showRSI} /> RSI</label>
 		</div>
 	</div>
@@ -133,13 +116,24 @@
 			<span class="amber sym">{symbol}</span>
 			<span class="last">{price(analytics?.last)}</span>
 			<span class={dirClass(analytics?.changePct)}>{pct(analytics?.changePct)} ({range})</span>
+			{#if showSMA}<span class="amber lg">— SMA20</span><span class="blu lg">— SMA50</span>{/if}
 			<span class="faint">{history.bars.length} bars · {history.interval}</span>
 		</div>
-		<div class="chartwrap">
-			<Chart {labels} datasets={priceDatasets} height={showRSI ? 300 : 380} legend={true} />
-		</div>
+
+		<CandleChart
+			bars={history.bars}
+			{mode}
+			{overlays}
+			{showSMA}
+			{showBB}
+			showVolume={showVol}
+			{intraday}
+			height={showRSI ? 320 : 400}
+		/>
+
 		{#if showRSI && rsiDatasets.length}
 			<div class="rsiwrap">
+				<div class="faint rsihdr">RSI (14) · 30 / 70</div>
 				<Chart {labels} datasets={rsiDatasets} height={96} yMin={0} yMax={100} />
 			</div>
 		{/if}
@@ -172,8 +166,13 @@
 	.overlays {
 		display: flex;
 		gap: 14px;
+		align-items: center;
 		font-size: 11px;
 		color: var(--text-dim);
+	}
+	.modetoggle {
+		display: flex;
+		gap: 2px;
 	}
 	.overlays label {
 		display: inline-flex;
@@ -191,6 +190,7 @@
 		gap: 14px;
 		align-items: baseline;
 		margin-bottom: 6px;
+		flex-wrap: wrap;
 	}
 	.readout .sym {
 		font-size: 16px;
@@ -200,13 +200,19 @@
 		font-size: 18px;
 		font-weight: 600;
 	}
-	.chartwrap,
-	.rsiwrap {
-		min-height: 0;
+	.lg {
+		font-size: 11px;
+	}
+	.blu {
+		color: var(--accent-blue);
 	}
 	.rsiwrap {
-		margin-top: 6px;
+		margin-top: 8px;
 		border-top: 1px solid var(--border);
 		padding-top: 6px;
+	}
+	.rsihdr {
+		font-size: 10px;
+		margin-bottom: 2px;
 	}
 </style>

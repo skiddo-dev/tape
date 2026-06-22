@@ -14,11 +14,12 @@
 	</div>
 
 	<div class="syntax">
-		<div><kbd>AAPL</kbd> <kbd>GP</kbd> <kbd>GO⏎</kbd> — graph Apple</div>
+		<div><kbd>AAPL</kbd> <kbd>GP</kbd> <kbd>GO⏎</kbd> — candlestick chart of Apple</div>
 		<div><kbd>AAPL US Equity</kbd> <kbd>DES</kbd> — full Bloomberg-style syntax works too</div>
 		<div><kbd>TSLA</kbd> — bare ticker opens its Description</div>
-		<div><kbd>W</kbd> — your watchlist · <kbd>N</kbd> — news · <kbd>ASK</kbd> — natural language</div>
-		<div><kbd>/</kbd> — jump to the command bar from anywhere</div>
+		<div><kbd>NVDA</kbd> <kbd>FA</kbd> — fundamentals · <kbd>NVDA</kbd> <kbd>OMON</kbd> — options chain</div>
+		<div><kbd>MOV</kbd> — market movers · <kbd>COMP</kbd> — compare · <kbd>PORT</kbd> — portfolio · <kbd>ALRT</kbd> — alerts</div>
+		<div><kbd>W</kbd> — watchlist · <kbd>N</kbd> — news · <kbd>ASK</kbd> — natural language · <kbd>/</kbd> — focus command bar</div>
 	</div>
 
 	<table class="grid fns">

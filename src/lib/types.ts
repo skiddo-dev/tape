@@ -55,6 +55,138 @@ export interface NewsItem {
 	tickers: string[];
 }
 
+/** Company fundamentals (Yahoo quoteSummary). All optional — sources vary. */
+export interface Fundamentals {
+	symbol: string;
+	name: string;
+	sector?: string;
+	industry?: string;
+	employees?: number;
+	summary?: string;
+	website?: string;
+	// valuation
+	marketCap?: number;
+	enterpriseValue?: number;
+	trailingPE?: number;
+	forwardPE?: number;
+	pegRatio?: number;
+	priceToSales?: number;
+	priceToBook?: number;
+	beta?: number;
+	// per share
+	eps?: number;
+	dividendRate?: number;
+	dividendYield?: number; // fraction (0.005 = 0.5%)
+	// profitability / financials
+	profitMargin?: number; // fraction
+	operatingMargin?: number;
+	returnOnEquity?: number;
+	returnOnAssets?: number;
+	revenue?: number;
+	grossProfit?: number;
+	ebitda?: number;
+	freeCashflow?: number;
+	totalCash?: number;
+	totalDebt?: number;
+	revenueGrowth?: number;
+	earningsGrowth?: number;
+	// analyst
+	targetMean?: number;
+	targetHigh?: number;
+	targetLow?: number;
+	recommendation?: string;
+	numAnalysts?: number;
+	// stats
+	sharesOutstanding?: number;
+	floatShares?: number;
+	heldByInsiders?: number;
+	heldByInstitutions?: number;
+	shortPercentFloat?: number;
+	// events
+	exDividendDate?: number; // epoch ms
+	earningsDate?: number; // epoch ms
+	asOf: number;
+}
+
+export interface OptionContract {
+	contractSymbol: string;
+	strike: number;
+	lastPrice: number;
+	change: number;
+	percentChange: number;
+	bid: number;
+	ask: number;
+	volume: number;
+	openInterest: number;
+	impliedVolatility: number; // fraction
+	inTheMoney: boolean;
+}
+
+export interface OptionChain {
+	symbol: string;
+	underlyingPrice: number;
+	expirations: number[]; // epoch seconds
+	expiration: number; // selected, epoch seconds
+	calls: OptionContract[];
+	puts: OptionContract[];
+	asOf: number;
+}
+
+export interface Mover {
+	symbol: string;
+	name: string;
+	price: number;
+	change: number;
+	changePct: number;
+	volume?: number;
+}
+
+export interface MarketMonitor {
+	indices: Mover[];
+	gainers: Mover[];
+	losers: Mover[];
+	actives: Mover[];
+	asOf: number;
+}
+
+/** A held position (portfolio). */
+export interface Position {
+	symbol: string;
+	qty: number;
+	cost: number; // average cost per share
+	added: number;
+}
+
+/** A position priced with the live quote. */
+export interface PricedPosition extends Position {
+	name: string;
+	price: number;
+	changePct: number;
+	value: number;
+	dayPL: number;
+	totalPL: number;
+	totalPLPct: number;
+	weight: number; // fraction of portfolio value
+}
+
+export interface PortfolioSummary {
+	positions: PricedPosition[];
+	value: number;
+	dayPL: number;
+	totalPL: number;
+	totalCost: number;
+	asOf: number;
+}
+
+export interface Alert {
+	id: number;
+	symbol: string;
+	op: 'above' | 'below';
+	price: number;
+	created: number;
+	triggered: number | null; // epoch ms when it fired, else null
+}
+
 /** Computed analytics for a price series (from the WASM kernel). */
 export interface Analytics {
 	last: number;

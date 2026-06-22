@@ -5,7 +5,15 @@
 import { env } from '$env/dynamic/private';
 import { cacheGet, cacheSet } from './db';
 import { getProvider } from './provider';
-import type { History, NewsItem, Quote, SearchHit } from '$lib/types';
+import type {
+	Fundamentals,
+	History,
+	MarketMonitor,
+	NewsItem,
+	OptionChain,
+	Quote,
+	SearchHit
+} from '$lib/types';
 
 const num = (v: string | undefined, d: number) => {
 	const n = Number(v);
@@ -46,4 +54,21 @@ export function getNews(symbol: string | null): Promise<NewsItem[]> {
 	return cached(`news:${symbol?.toUpperCase() ?? '_market'}`, ttl, () =>
 		getProvider().news(symbol)
 	);
+}
+
+export function getFundamentals(symbol: string): Promise<Fundamentals> {
+	const ttl = num(env.FUNDAMENTALS_TTL, 21600); // 6h — these move slowly
+	return cached(`fund:${symbol.toUpperCase()}`, ttl, () => getProvider().fundamentals(symbol));
+}
+
+export function getOptions(symbol: string, expiration?: number): Promise<OptionChain> {
+	const ttl = num(env.OPTIONS_TTL, 120);
+	return cached(`opt:${symbol.toUpperCase()}:${expiration ?? 'next'}`, ttl, () =>
+		getProvider().options(symbol, expiration)
+	);
+}
+
+export function getMovers(): Promise<MarketMonitor> {
+	const ttl = num(env.MOVERS_TTL, 60);
+	return cached('movers', ttl, () => getProvider().movers());
 }

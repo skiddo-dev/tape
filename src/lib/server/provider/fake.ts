@@ -3,7 +3,18 @@
 // analytics → watchlist) is exercisable without a network. verify.mjs runs the
 // terminal against this; it also makes a fully hermetic dev mode (TAPE_PROVIDER=fake).
 import type { Provider } from './index';
-import type { Bar, History, NewsItem, Quote, SearchHit } from '$lib/types';
+import type {
+	Bar,
+	Fundamentals,
+	History,
+	MarketMonitor,
+	Mover,
+	NewsItem,
+	OptionChain,
+	OptionContract,
+	Quote,
+	SearchHit
+} from '$lib/types';
 
 function hash(s: string): number {
 	let h = 2166136261;
@@ -167,5 +178,126 @@ export const fakeProvider: Provider = {
 			published: now - Math.floor(r() * 36) * 3600_000,
 			tickers: symbol ? [sym] : []
 		}));
+	},
+
+	async fundamentals(symbol: string): Promise<Fundamentals> {
+		const sym = symbol.toUpperCase();
+		const r = rng(hash(sym + 'fund'));
+		const px = basePrice(sym);
+		const shares = Math.floor(5e8 + r() * 1e10);
+		const eps = +(px / (12 + r() * 28)).toFixed(2);
+		return {
+			symbol: sym,
+			name: NAMES[sym] || `${sym} (synthetic)`,
+			sector: ['Technology', 'Financials', 'Healthcare', 'Energy', 'Consumer'][hash(sym) % 5],
+			industry: 'Synthetic Industry',
+			employees: Math.floor(1000 + r() * 200000),
+			summary: `${NAMES[sym] || sym} is a synthetic security used for offline, deterministic testing of the Tape terminal. All figures here are generated from a seeded RNG.`,
+			website: 'https://example.com',
+			marketCap: px * shares,
+			enterpriseValue: px * shares * 1.1,
+			trailingPE: +(px / eps).toFixed(2),
+			forwardPE: +(px / (eps * 1.1)).toFixed(2),
+			pegRatio: +(1 + r()).toFixed(2),
+			priceToSales: +(2 + r() * 8).toFixed(2),
+			priceToBook: +(2 + r() * 12).toFixed(2),
+			beta: +(0.6 + r()).toFixed(2),
+			eps,
+			dividendRate: +(r() * 3).toFixed(2),
+			dividendYield: +(r() * 0.03).toFixed(4),
+			profitMargin: +(0.05 + r() * 0.3).toFixed(4),
+			operatingMargin: +(0.08 + r() * 0.3).toFixed(4),
+			returnOnEquity: +(0.1 + r() * 0.5).toFixed(4),
+			returnOnAssets: +(0.05 + r() * 0.2).toFixed(4),
+			revenue: Math.floor(1e9 + r() * 4e11),
+			grossProfit: Math.floor(5e8 + r() * 2e11),
+			ebitda: Math.floor(3e8 + r() * 1e11),
+			freeCashflow: Math.floor(1e8 + r() * 8e10),
+			totalCash: Math.floor(1e9 + r() * 1e11),
+			totalDebt: Math.floor(r() * 1e11),
+			revenueGrowth: +(r() * 0.4 - 0.05).toFixed(4),
+			earningsGrowth: +(r() * 0.5 - 0.1).toFixed(4),
+			targetMean: +(px * (1 + (r() - 0.4) * 0.4)).toFixed(2),
+			targetHigh: +(px * 1.4).toFixed(2),
+			targetLow: +(px * 0.7).toFixed(2),
+			recommendation: ['strong_buy', 'buy', 'hold', 'underperform'][hash(sym + 'rec') % 4],
+			numAnalysts: 5 + (hash(sym) % 40),
+			sharesOutstanding: shares,
+			floatShares: Math.floor(shares * 0.9),
+			heldByInsiders: +(r() * 0.1).toFixed(4),
+			heldByInstitutions: +(0.4 + r() * 0.5).toFixed(4),
+			shortPercentFloat: +(r() * 0.08).toFixed(4),
+			exDividendDate: Date.now() + 20 * 86400_000,
+			earningsDate: Date.now() + 30 * 86400_000,
+			asOf: Date.now()
+		};
+	},
+
+	async options(symbol: string, expiration?: number): Promise<OptionChain> {
+		const sym = symbol.toUpperCase();
+		const under = (await this.quote(sym)).price;
+		const DAY = 86400;
+		const now = Math.floor(Date.now() / 1000);
+		const expirations = [7, 14, 30, 60, 90, 180].map((d) => now + d * DAY);
+		const exp = expiration && expirations.includes(expiration) ? expiration : expirations[0];
+		const tYears = Math.max(1, (exp - now) / DAY) / 365;
+		const r = rng(hash(sym + exp));
+		const step = under > 200 ? 5 : under > 50 ? 2.5 : 1;
+		const atm = Math.round(under / step) * step;
+		const strikes: number[] = [];
+		for (let k = -8; k <= 8; k++) strikes.push(+(atm + k * step).toFixed(2));
+
+		const mk = (strike: number, call: boolean): OptionContract => {
+			const intrinsic = call ? Math.max(0, under - strike) : Math.max(0, strike - under);
+			const iv = 0.2 + r() * 0.6;
+			const tv = under * iv * Math.sqrt(tYears) * 0.4;
+			const last = +(intrinsic + tv * (0.5 + r())).toFixed(2);
+			return {
+				contractSymbol: `${sym}${exp}${call ? 'C' : 'P'}${strike}`,
+				strike,
+				lastPrice: last,
+				change: +((r() - 0.5) * last * 0.1).toFixed(2),
+				percentChange: +((r() - 0.5) * 10).toFixed(2),
+				bid: +(last * 0.98).toFixed(2),
+				ask: +(last * 1.02).toFixed(2),
+				volume: Math.floor(r() * 5000),
+				openInterest: Math.floor(r() * 20000),
+				impliedVolatility: +iv.toFixed(4),
+				inTheMoney: call ? strike < under : strike > under
+			};
+		};
+		return {
+			symbol: sym,
+			underlyingPrice: under,
+			expirations,
+			expiration: exp,
+			calls: strikes.map((s) => mk(s, true)),
+			puts: strikes.map((s) => mk(s, false)),
+			asOf: Date.now()
+		};
+	},
+
+	async movers(): Promise<MarketMonitor> {
+		const universe = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'GOOGL', 'AMZN', 'META', 'NFLX', 'SPY'];
+		const quotes = await Promise.all(universe.map((s) => this.quote(s)));
+		const toMover = (q: Quote): Mover => ({
+			symbol: q.symbol,
+			name: q.name,
+			price: q.price,
+			change: q.change,
+			changePct: q.changePct,
+			volume: q.volume
+		});
+		const movers = quotes.map(toMover);
+		const byPct = [...movers].sort((a, b) => b.changePct - a.changePct);
+		const byVol = [...movers].sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0));
+		const indices = await Promise.all(['^GSPC', '^DJI', '^IXIC'].map((s) => this.quote(s)));
+		return {
+			indices: indices.map(toMover),
+			gainers: byPct.slice(0, 5),
+			losers: byPct.slice(-5).reverse(),
+			actives: byVol.slice(0, 5),
+			asOf: Date.now()
+		};
 	}
 };

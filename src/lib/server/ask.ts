@@ -62,7 +62,7 @@ const ACTION_TO_FN: Record<AskAction, PanelId> = {
 	quote: 'DES',
 	chart: 'GP',
 	news: 'N',
-	compare: 'GP'
+	compare: 'COMP'
 };
 
 // ── offline rule parser ──────────────────────────────────────────────────────

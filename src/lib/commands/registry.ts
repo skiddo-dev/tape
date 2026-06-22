@@ -2,7 +2,20 @@
 // Bloomberg's muscle memory: a security plus a short function code. Tape mirrors
 // the famous ones. Each maps to a panel the shell renders.
 
-export type PanelId = 'DES' | 'GP' | 'GIP' | 'W' | 'N' | 'ASK' | 'HELP';
+export type PanelId =
+	| 'DES'
+	| 'GP'
+	| 'GIP'
+	| 'FA'
+	| 'COMP'
+	| 'MOV'
+	| 'OMON'
+	| 'PORT'
+	| 'ALRT'
+	| 'W'
+	| 'N'
+	| 'ASK'
+	| 'HELP';
 
 export interface FnDef {
 	code: string; // canonical mnemonic
@@ -36,6 +49,54 @@ export const FUNCTIONS: FnDef[] = [
 		desc: 'Intraday price line (1-minute bars)',
 		needsSymbol: true,
 		aliases: ['ID']
+	},
+	{
+		code: 'FA',
+		panel: 'FA',
+		label: 'Fundamentals',
+		desc: 'Valuation, margins, financials, analyst targets & company profile',
+		needsSymbol: true,
+		aliases: ['FUND', 'KS', 'FINANCIALS']
+	},
+	{
+		code: 'COMP',
+		panel: 'COMP',
+		label: 'Compare',
+		desc: 'Relative-performance overlay of multiple securities',
+		needsSymbol: false,
+		aliases: ['COMPARE', 'REL', 'RELATIVE']
+	},
+	{
+		code: 'MOV',
+		panel: 'MOV',
+		label: 'Market Monitor',
+		desc: 'Indices plus top gainers, losers & most-active securities',
+		needsSymbol: false,
+		aliases: ['MOVERS', 'MKT', 'MARKET', 'TOPMOV']
+	},
+	{
+		code: 'OMON',
+		panel: 'OMON',
+		label: 'Options',
+		desc: 'Options chain — calls & puts with IV and open interest',
+		needsSymbol: true,
+		aliases: ['OPT', 'OPTIONS', 'OSA']
+	},
+	{
+		code: 'PORT',
+		panel: 'PORT',
+		label: 'Portfolio',
+		desc: 'Your positions with live P&L and allocation',
+		needsSymbol: false,
+		aliases: ['PORTFOLIO', 'POS', 'HOLDINGS']
+	},
+	{
+		code: 'ALRT',
+		panel: 'ALRT',
+		label: 'Alerts',
+		desc: 'Price alerts that fire when a threshold is crossed',
+		needsSymbol: false,
+		aliases: ['ALERT', 'ALERTS', 'ALT']
 	},
 	{
 		code: 'W',

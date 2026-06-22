@@ -20,7 +20,13 @@ public market data instead of a $24k/yr Bloomberg login.
 | Mnemonic | Function | |
 |---|---|---|
 | `DES` | Description | Snapshot: price, day/52-week range bars, key stats, RSI, volatility, drawdown |
-| `GP` | Graph Price | History chart with SMA / Bollinger / RSI overlays + range selector |
+| `GP` | Graph Price | **Candlestick** (or line) chart with volume, SMA / Bollinger / RSI overlays, crosshair OHLC readout + range selector |
+| `FA` | Fundamentals | Valuation, margins, financials, analyst targets, ownership & company profile |
+| `COMP` | Compare | Relative-performance overlay of several securities, indexed to 0% |
+| `MOV` | Market Monitor | Major indices + top gainers / losers / most-actives |
+| `OMON` | Options | Options chain — calls & puts with IV and open interest, by expiry |
+| `PORT` | Portfolio | Positions with live P&L, blended cost basis, allocation weights |
+| `ALRT` | Alerts | Price-threshold alerts that fire on the refresh cycle (banner) |
 | `W` | Watchlist | Live monitor grid, tick flashes, auto-refresh, add/remove |
 | `N` | News | Headlines per security (or top market news) |
 | `ASK` | Ask Tape | NL question → constrained spec, resolved against real data |
@@ -33,10 +39,16 @@ from anywhere to jump to it.
 ## Architecture
 
 - **SvelteKit 2 + Svelte 5** (runes), `adapter-node`. No client secrets.
-- **Data:** Yahoo Finance public endpoints (v8 chart for OHLCV + snapshot quote,
-  v1 search for symbol lookup + headlines). **No API key, no login.** Behind a
-  `Provider` interface so the deterministic **fake provider** gives a fully
-  offline mode (`TAPE_PROVIDER=fake`).
+- **Data:** Yahoo Finance public endpoints — v8 chart (OHLCV + snapshot quote),
+  v1 search (symbols + headlines), v10 quoteSummary (fundamentals), v7 options,
+  and the predefined screeners (movers). The authenticated ones use a
+  cookie+crumb handshake that Tape negotiates and caches automatically.
+  **No API key, no login.** Behind a `Provider` interface so the deterministic
+  **fake provider** gives a fully offline mode (`TAPE_PROVIDER=fake`).
+- **Charting:** a hand-built SVG candlestick engine (candles/line, volume,
+  moving-average + Bollinger overlays, and a crosshair OHLC readout) — no chart
+  library for the price pane. Chart.js (via a local wrapper) drives the RSI and
+  comparison panes.
 - **Cache + storage:** `node:sqlite` (a Node builtin — no native module). TTL
   cache for market data (and *stale-on-error* fallback so a Yahoo hiccup never
   blanks the screen), plus persisted watchlists.
