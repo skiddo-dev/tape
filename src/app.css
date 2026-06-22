@@ -1,0 +1,251 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Tape — terminal theme. Amber-on-black, dense, monospaced: the classic
+   trading-terminal look. Up = green, down = red, headers = amber.
+   ───────────────────────────────────────────────────────────────────────────── */
+:root {
+	--bg: #070809;
+	--bg-panel: #0d0f12;
+	--bg-panel-2: #121519;
+	--bg-row: #0f1216;
+	--bg-row-alt: #0c0e11;
+	--bg-input: #05070a;
+
+	--border: #1c2128;
+	--border-bright: #2b3340;
+
+	--amber: #ffae00;
+	--amber-dim: #b87e10;
+	--amber-deep: #5a4008;
+
+	--up: #2bd96b;
+	--up-dim: #1c8f47;
+	--down: #ff4d4d;
+	--down-dim: #b53636;
+
+	--text: #d6dde4;
+	--text-dim: #8a94a0;
+	--text-faint: #5a636e;
+
+	--accent-blue: #4ea6ff;
+	--accent-cyan: #38d6d0;
+	--accent-purple: #b48cff;
+
+	--font-mono: 'SF Mono', 'JetBrains Mono', 'Menlo', 'Consolas', ui-monospace,
+		monospace;
+
+	--row-h: 22px;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	height: 100%;
+	background: var(--bg);
+	color: var(--text);
+	font-family: var(--font-mono);
+	font-size: 13px;
+	line-height: 1.4;
+	-webkit-font-smoothing: antialiased;
+	font-variant-numeric: tabular-nums;
+}
+
+body {
+	overflow: hidden;
+}
+
+a {
+	color: var(--accent-blue);
+	text-decoration: none;
+}
+a:hover {
+	text-decoration: underline;
+}
+
+::selection {
+	background: var(--amber);
+	color: #000;
+}
+
+/* scrollbars — keep them dim + terminal-ish */
+::-webkit-scrollbar {
+	width: 9px;
+	height: 9px;
+}
+::-webkit-scrollbar-track {
+	background: var(--bg);
+}
+::-webkit-scrollbar-thumb {
+	background: var(--border-bright);
+	border-radius: 0;
+}
+::-webkit-scrollbar-thumb:hover {
+	background: var(--amber-dim);
+}
+
+/* ── semantic value colors ── */
+.up {
+	color: var(--up);
+}
+.down {
+	color: var(--down);
+}
+.flat {
+	color: var(--text-dim);
+}
+.amber {
+	color: var(--amber);
+}
+.dim {
+	color: var(--text-dim);
+}
+.faint {
+	color: var(--text-faint);
+}
+.mono-num {
+	font-variant-numeric: tabular-nums;
+}
+
+/* ── headings / labels ── */
+.label {
+	color: var(--text-faint);
+	font-size: 10px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.panel-title {
+	color: var(--amber);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+}
+
+/* ── tables: the workhorse of any terminal ── */
+table.grid {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 12px;
+}
+table.grid th {
+	color: var(--text-faint);
+	font-weight: 500;
+	text-align: right;
+	padding: 3px 10px;
+	border-bottom: 1px solid var(--border);
+	text-transform: uppercase;
+	font-size: 10px;
+	letter-spacing: 0.05em;
+	position: sticky;
+	top: 0;
+	background: var(--bg-panel);
+	white-space: nowrap;
+}
+table.grid th:first-child,
+table.grid td:first-child {
+	text-align: left;
+}
+table.grid td {
+	padding: 3px 10px;
+	border-bottom: 1px solid var(--border);
+	text-align: right;
+	white-space: nowrap;
+}
+table.grid tbody tr:hover {
+	background: var(--bg-panel-2);
+}
+table.grid tbody tr.selectable {
+	cursor: pointer;
+}
+
+/* flash on value update (the "tape" pulse) */
+@keyframes flash-up {
+	0% {
+		background: rgba(43, 217, 107, 0.28);
+	}
+	100% {
+		background: transparent;
+	}
+}
+@keyframes flash-down {
+	0% {
+		background: rgba(255, 77, 77, 0.28);
+	}
+	100% {
+		background: transparent;
+	}
+}
+.tick-up {
+	animation: flash-up 0.6s ease-out;
+}
+.tick-down {
+	animation: flash-down 0.6s ease-out;
+}
+
+/* ── function-key chips / mnemonic hints ── */
+.fkey {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 11px;
+	color: var(--text-dim);
+}
+.fkey b {
+	color: var(--amber);
+	font-weight: 600;
+}
+
+kbd {
+	font-family: var(--font-mono);
+	font-size: 11px;
+	background: var(--bg-panel-2);
+	border: 1px solid var(--border-bright);
+	border-bottom-width: 2px;
+	border-radius: 3px;
+	padding: 0 4px;
+	color: var(--text);
+}
+
+/* ── generic button ── */
+button {
+	font-family: var(--font-mono);
+	font-size: 12px;
+	color: var(--text-dim);
+	background: var(--bg-panel-2);
+	border: 1px solid var(--border);
+	border-radius: 2px;
+	padding: 2px 8px;
+	cursor: pointer;
+}
+button:hover {
+	color: var(--amber);
+	border-color: var(--amber-dim);
+}
+button.active {
+	color: #000;
+	background: var(--amber);
+	border-color: var(--amber);
+	font-weight: 600;
+}
+
+input,
+select {
+	font-family: var(--font-mono);
+	background: var(--bg-input);
+	color: var(--text);
+	border: 1px solid var(--border-bright);
+	border-radius: 2px;
+	padding: 3px 6px;
+	font-size: 13px;
+}
+input:focus,
+select:focus {
+	outline: none;
+	border-color: var(--amber);
+}
+
+.tabular {
+	font-variant-numeric: tabular-nums;
+}
